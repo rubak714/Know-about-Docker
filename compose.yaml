@@ -1,0 +1,12 @@
+services:
+  site:
+    build: .
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8088}:8000"
+    read_only: true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/', timeout=2).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 5

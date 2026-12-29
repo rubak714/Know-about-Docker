@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which port is which?</title>
+<style>
+  body { margin: 10vh auto; max-width: 40rem; padding: 1.5rem; background: #10233b; color: #edf5fe; font: 1.1rem/1.5 system-ui; }
+  strong { color: #7deacf; }
+  output { display:block; font-size:clamp(1.6rem,6vw,3rem); color:#ffd380; }
+</style>
+<main>
+<strong>Rubaiya's Docker lab</strong>
+<h1>Which port is which?</h1>
+<p>Your browser reached the host on</p>
+<output id="host">the port in your address bar</output>
+<p>Docker forwards that request to port <strong>8000</strong> inside the container.</p>
+<p>Try a different host port. Does the container need a new image?</p>
+</main>
+<script>document.getElementById("host").textContent = location.port || "the default port";</script>
+</html>
