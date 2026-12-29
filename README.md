@@ -1,113 +1,85 @@
-# 🔗 Know-about-Docker
+# 🚢 One Docker image, two doors
 
----
+**If I change the port in my browser, do I have to rebuild the image?** Try changing one setting and compare the image IDs.
 
-## 🔗 What is Docker?
+[![Compose lab](https://github.com/rubak714/Know-about-Docker/actions/workflows/check.yml/badge.svg)](https://github.com/rubak714/Know-about-Docker/actions/workflows/check.yml)
 
-Docker is a platform that allows you to build, ship, and run applications inside lightweight, portable containers. Containers package your code and dependencies so your app runs consistently across environments.
+## 🌍 The real problem, and who it helps
 
----
+A teammate already runs another project on port 8088. The container listens on 8000. Which number should change? This is a local learning exercise using Python's built-in HTTP server and a small page. Keep it on your own machine.
 
-## 🔗 How Docker Works
+## 🧒 How I would explain it to a 10-year-old
 
-1. You write a **Dockerfile** that describes your app (base image, dependencies, code, etc.).
-2. You use `docker build` to create an **image** from that Dockerfile.
-3. You run the image with `docker run` to start a **container**—an isolated environment for your app.
+Imagine a ship carrying a container to a port. The dock worker can send visitors through a different gate without changing what's packed inside. In this example the gate changes from 8088 to 8099. The container still takes requests on 8000.
 
----
+## 🧩 How it works
 
-## Key Docker Components
+```mermaid
+flowchart LR
+  A[First run on localhost 8088] --> C[Container port 8000]
+  B[Second run on localhost 8099] --> C
+  C --> D[HTML page]
+```
 
-* **Docker Engine**: The background service that builds and runs containers.
-* **Dockerfile**: Instructions for creating a Docker image.
-* **Image**: A snapshot of your application environment.
-* **Container**: A running instance of an image.
-* **Docker Hub**: Online registry to store and share Docker images.
+| Tool or concept | Look here |
+|---|---|
+| Dockerfile | [The recipe](Dockerfile) copies one page and switches to an unprivileged user. |
+| Image | Docker builds the reusable filesystem and startup instructions once. |
+| Container | A running instance of the image. Compose recreates it when the port mapping changes. |
+| Compose | [The configuration](compose.yaml) sets a read-only filesystem, publishes to loopback and checks HTTP from inside the container. |
+| Browser | [The page](site/index.html) reads the host port from the address bar. |
 
----
+## 🚀 Try it yourself
 
-## 🔗 Example Workflow
+Use a Bash shell in the cloned repository with Docker Engine and a recent Compose v2 plugin. [Check both here](https://github.com/rubak714/Docker-Installation).
 
 ```bash
-# Step 1: Create an image from Dockerfile
-docker build -t myapp .
-
-# Step 2: Run the image in a container
-docker run -p 5000:5000 myapp
+docker compose config --quiet
+docker compose up --build --wait
+docker compose images -q site
+docker compose ps
 ```
----
 
-## 🔗 Understanding Docker: The Ship Analogy
+Visit [localhost:8088](http://127.0.0.1:8088). Record the image ID. Before running the next commands, predict which values will change.
 
-### 🔗 Is Docker a Container or a Container Manager?
+```bash
+LAB_PORT=8099 docker compose up --no-build --wait
+docker compose images -q site
+docker compose ps
+```
 
-**Docker is not a container itself.** Docker is a **platform and toolset** that allows you to:
+Visit [localhost:8099](http://127.0.0.1:8099). When finished, run `docker compose down` from this project directory.
 
-* Create containers
-* Manage containers
-* Run containers
+## 📊 Results
 
-### 🔗 Ship Analogy: What is Docker?
+[CI](.github/workflows/check.yml) builds once, checks both HTTP responses in sequence and compares the image IDs. It verifies the returned HTML. The browser's JavaScript display is part of the manual exercise.
 
-Think of it like this:
+| Observation | First run | Second run |
+|---|---|---|
+| Browser port | 8088 | 8099 |
+| Container port | 8000 | 8000 |
+| Image ID | Record this value | Same value expected |
 
-* **Docker** = The Shipping Company (like Maersk)
-* **Docker Engine** = The Port & Cranes used to load/unload cargo
-* **Containers** = Individual Cargo Containers on Ships
-* **Images** = Blueprints for the cargo (how to pack it)
+## 🌱 What I learned, and my proof
 
-### 🔗 Example Scenario
+A container can be healthy inside while the browser is still trying the wrong address.
 
-Imagine you're exporting software from your laptop to the cloud:
+**Personal evidence open.** Save a screenshot of each browser address next to `docker compose ps` and the image ID. Explain why the two IDs match. For an extra check, try the old address after the switch. Another service could answer there, so inspect the page title.
 
-1. You define the cargo (app + dependencies) in a **Dockerfile** — this becomes your **Docker Image**.
-2. Docker Engine reads the image and builds containers (the actual containers holding your app).
-3. These containers are loaded onto virtual ships (Nodes or Hosts).
-4. Docker manages loading, running, and isolating them.
+## 🚧 When it goes wrong
 
-### 🔗 Visual Analogy (Image)
+- **Port already allocated.** Use a free host port with `LAB_PORT=8098 docker compose up --build --wait`. Leave 8000 alone.
+- **Unhealthy.** Inspect `docker compose logs site` before rebuilding.
+- **Compose unavailable.** Check `docker compose version` and the active Docker context.
 
-*(Let us assume, Docker as a shipping company using images to create containers that are shipped and managed.)*
-
-### 🔗 Real-World Comparison
-
-| Analogy Term     | Docker Equivalent   | Explanation                                |
-| ---------------- | ------------------- | ------------------------------------------ |
-| Shipping Company | Docker              | Manages the whole container ecosystem      |
-| Cargo Blueprint  | Docker Image        | Instructions to build the container        |
-| Cargo Container  | Docker Container    | Isolated package of your app               |
-| Port & Crane     | Docker Engine / CLI | Executes commands, runs the containers     |
-| Ship Crew        | Docker Daemon       | Background process managing the containers |
-
-### 🔗 Summary
-
-* Docker is a container **platform** — not a container.
-* Docker lets you **build**, **ship**, and **run** containers.
-* Containers are lightweight, isolated environments for your app.
-
----
-
-## 🔗 Docker vs Kubernetes: Side-by-Side Comparison
-
-| Feature / Aspect          | Docker                                      | Kubernetes                                       |
-| ------------------------- | ------------------------------------------- | ------------------------------------------------ |
-| 1. Purpose                | Containerization platform                   | Container orchestration platform                 |
-| 2. Main Function          | Builds, runs, and manages containers        | Manages, scales, and deploys containers          |
-| 3. Core Component         | Docker Engine + Docker CLI                  | Control Plane (API Server, Scheduler, etc.)      |
-| 4. Unit of Execution      | Container                                   | Pod (can hold 1+ containers)                     |
-| 5. Container Runtime      | Uses containerd (previously Docker Engine)  | Uses CRI-compatible runtimes (containerd, CRI-O) |
-| 6. Deployment Focus       | Single node or small setups                 | Large-scale, multi-node clusters                 |
-| 7. Configuration Format   | Dockerfile, docker-compose.yml              | YAML manifests (Deployment, Service, etc.)       |
-| 8. Scaling & Auto-healing | Manual                                      | Built-in support for autoscaling, self-healing   |
-| 9. Networking             | Bridge, Host, Overlay (via Docker networks) | CNI plugins, ClusterIP, NodePort, Ingress        |
-| 10. Rolling Updates       | Not natively supported                      | Supported natively via Deployments               |
-| 11. Ecosystem Tools       | Docker Compose, Docker Swarm                | Helm, Prometheus, Istio, Argo CD, etc.           |
-| 12. Ideal For             | Developers, small apps, local dev           | Production workloads, cloud-native architecture  |
-
----
-
-> 🔗 **Use Docker** to containerize your apps.
-> 🔗 **Use Kubernetes** to orchestrate and manage those containerized apps in production.
+The next exercise uses a [Kubernetes Service](https://github.com/rubak714/Flask_App_Kubernetes) to route traffic to a Flask pod. Compare the Service target port with this lab's container port.
 
 
-With Docker, any application becomes easy to deploy, scale, and run on any system that supports Docker.
+## 🙋 Who did what
+
+<table>
+<tr><th width="220" align="left">Who</th><th width="620" align="left">Contribution</th></tr>
+<tr><td>Rubaiya Kabir Pranti</td><td>Human project lead. Chose the learning goal and the scope, owns the decisions and analysis, and will add her own run evidence.</td></tr>
+<tr><td>Claude</td><td>AI assistant on earlier portfolio work and the reference writing style. No specific code in this update is attributed to Claude.</td></tr>
+<tr><td>OpenAI Codex</td><td>AI assistant for the technical changes, tests, documentation and automated checks in this revision.</td></tr>
+</table>
